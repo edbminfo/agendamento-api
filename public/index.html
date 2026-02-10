@@ -3,299 +3,320 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Escala Técnica</title>
+    <title>BM Informática - Gestão de Escala</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    
     <style>
-        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        :root { --admin-bg: #1a252f; --view-bg: #27ae60; --sab-bg: #ffffff; --dom-bg: #fff9db; }
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, sans-serif; }
         
-        /* ESTILOS DA TABELA */
-        .row-sabado { background-color: #ffffff !important; }
-        .row-domingo { background-color: #fff3cd !important; } /* Amarelo suave */
+        /* Navbar Dinâmica */
+        .navbar-admin { background-color: var(--admin-bg) !important; }
+        .navbar-view { background-color: var(--view-bg) !important; }
+
+        /* Cores dos Dias */
+        .row-sabado { background-color: var(--sab-bg) !important; border-left: 5px solid #0d6efd; }
+        .row-domingo { background-color: var(--dom-bg) !important; border-left: 5px solid #f1c40f; }
         
-        /* Slot Bloqueado (Visualmente desabilitado) */
-        .slot-bloqueado { 
-            background: #e9ecef; 
-            color: #adb5bd; 
-            text-align: center; 
-            padding: 6px; 
-            border-radius: 4px; 
-            font-size: 0.8rem; 
-            font-style: italic;
-            cursor: default;
-        }
-
-        /* Texto do Visualizador (Apenas leitura) */
-        .texto-leitura {
-            font-weight: 600;
-            color: #212529;
-            text-transform: uppercase;
-            font-size: 0.95rem;
-        }
-
-        /* Ajuste fino nos selects */
-        .form-select-sm { font-size: 0.9rem; border-color: #ced4da; }
-
-        .login-card { max-width: 400px; margin: 80px auto; }
-        .page-link { cursor: pointer; color: #333; }
-        .page-item.active .page-link { background-color: #0d6efd; border-color: #0d6efd; color: white; }
+        .card-main { border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; }
+        .only-admin { display: none; }
+        .btn-save { transition: transform 0.2s; border-radius: 8px; }
+        .btn-save:hover { transform: scale(1.1); }
+        .preview-scroll { max-height: 400px; overflow-y: auto; }
     </style>
 </head>
 <body>
 
-    <div id="login-screen" class="container">
-        <div class="card login-card border-0 shadow">
-            <div class="card-body p-5 text-center">
-                <h3 class="mb-4 text-primary"><i class="bi bi-calendar-check"></i> Escala Técnica</h3>
-                <input type="password" id="senhaInput" class="form-control form-control-lg text-center mb-3" placeholder="Senha de Acesso">
-                <button class="btn btn-primary w-100 btn-lg" onclick="fazerLogin()">Entrar</button>
-                <div id="msgErro" class="text-danger mt-3 small"></div>
-            </div>
+<div id="login-screen" class="container mt-5">
+    <div class="card p-4 mx-auto shadow-lg border-0" style="max-width: 400px; border-radius: 15px;">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold text-primary">Escala BM</h3>
+            <p class="text-muted small">Gerenciamento de Plantões</p>
         </div>
+        <input type="password" id="senhaInput" class="form-control mb-3" placeholder="Senha de Acesso">
+        <button class="btn btn-primary w-100 fw-bold" onclick="fazerLogin()">ENTRAR</button>
     </div>
+</div>
 
-    <div id="sistema-screen" class="container-fluid py-4" style="display: none; max-width: 1500px;">
-        
-        <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded shadow-sm">
-            <div class="d-flex align-items-center gap-3">
-                <h4 class="m-0 text-primary fw-bold"><i class="bi bi-grid-3x3-gap-fill"></i> Gestão de Escala</h4>
-                <span id="user-role-display" class="badge bg-secondary">...</span>
-            </div>
-            <button class="btn btn-outline-danger btn-sm" onclick="logout()">Sair</button>
+<div id="sistema-screen" style="display: none;">
+    <nav id="mainNav" class="navbar navbar-dark mb-4 px-3 shadow">
+        <span class="navbar-brand fw-bold"><i class="bi bi-calendar3 me-2"></i>BM INFORMÁTICA</span>
+        <div class="d-flex gap-2">
+            <button class="btn btn-light btn-sm only-admin fw-bold" onclick="abrirGestaoEquipe()"><i class="bi bi-people-fill"></i> EQUIPE</button>
+            <button class="btn btn-warning btn-sm only-admin fw-bold" onclick="abrirAutoPreenchimento()"><i class="bi bi-magic"></i> AUTO</button>
+            <button class="btn btn-danger btn-sm" onclick="location.reload()">SAIR</button>
         </div>
+    </nav>
 
-        <div id="painel-admin" class="card mb-3 shadow-sm border-0" style="display:none;">
-            <div class="card-body bg-light rounded d-flex flex-wrap gap-3 align-items-center">
-                <div class="d-flex gap-2 align-items-center">
-                    <label class="fw-bold">Ano:</label>
-                    <input type="number" id="anoInput" class="form-control" value="2026" style="width: 80px;">
-                    <button class="btn btn-primary" onclick="gerarDatas()">Gerar Datas</button>
-                </div>
-                
-                <div class="ms-auto d-flex gap-2">
-                    <button class="btn btn-purple text-white" style="background-color: #6f42c1;" onclick="abrirModalAuto()">
-                        <i class="bi bi-lightning-charge-fill"></i> Preenchimento Auto
-                    </button>
-                    <button class="btn btn-warning text-dark" onclick="abrirModalEquipe()">
-                        <i class="bi bi-people-fill"></i> Equipe
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="m-0"><i class="bi bi-table"></i> Cronograma</h5>
+    <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between mb-3 align-items-center">
+            <div class="bg-white p-2 px-4 rounded shadow-sm border">
                 <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="checkHistorico" onchange="alternarHistorico()">
-                    <label class="form-check-label" for="checkHistorico">Mostrar datas passadas</label>
+                    <input class="form-check-input" type="checkbox" id="checkHistorico" checked onchange="aplicarFiltros()">
+                    <label class="form-check-label fw-bold">Esconder Datas Passadas</label>
                 </div>
             </div>
+            <div id="statusUser" class="badge p-2 px-3 fs-6"></div>
+        </div>
 
+        <div class="card card-main">
             <div class="table-responsive">
-                <table class="table table-bordered mb-0 align-middle table-hover">
-                    <thead class="table-dark text-center">
+                <table class="table table-hover align-middle mb-0 text-center">
+                    <thead class="table-dark">
                         <tr>
-                            <th style="width: 10%">Data</th>
-                            <th style="width: 6%">Dia</th>
-                            <th style="width: 20%" class="bg-primary border-primary">Sábado<br><small>9h às 18h</small></th>
-                            <th style="width: 20%" class="bg-primary border-primary">Sábado<br><small>8h às 13h (A)</small></th>
-                            <th style="width: 20%" class="bg-primary border-primary">Sábado<br><small>8h às 13h (B)</small></th>
-                            <th style="width: 20%" class="bg-warning text-dark border-warning">Domingo<br><small>Técnico</small></th>
-                            <th id="col-acao" style="width: 4%; display:none;">Salvar</th>
+                            <th>DATA</th><th>DIA</th><th>9H-18H</th><th>8H-13H (A)</th><th>8H-13H (B)</th><th>DOMINGO</th><th class="only-admin">AÇÃO</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-corpo"></tbody>
                 </table>
             </div>
-            
-            <div class="card-footer bg-white d-flex justify-content-center">
-                <nav><ul class="pagination m-0" id="paginacao-ui"></ul></nav>
+        </div>
+        <nav class="mt-4"><ul class="pagination justify-content-center" id="paginacao-ui"></ul></nav>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEquipe" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white"><h5>Configurações do Sistema</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <h6><i class="bi bi-person-plus me-2"></i>Gestão de Técnicos</h6>
+                <div class="input-group mb-3">
+                    <input type="text" id="nomeTecnicoNovo" class="form-control" placeholder="Novo nome...">
+                    <button class="btn btn-primary" onclick="addTecnicoBanco()">ADC</button>
+                </div>
+                <div class="table-responsive mb-3" style="max-height: 200px;">
+                    <table class="table table-sm border"><tbody id="lista-equipe-corpo" class="text-center"></tbody></table>
+                </div>
+
+                <hr>
+                <h6><i class="bi bi-database-fill-down me-2"></i>Backup e Segurança</h6>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm w-50" onclick="exportarBackup()">Exportar .JSON</button>
+                    <button class="btn btn-outline-danger btn-sm w-50" onclick="document.getElementById('fileBackup').click()">Importar .JSON</button>
+                    <input type="file" id="fileBackup" style="display:none" onchange="importarBackup(event)">
+                </div>
+                
+                <hr>
+                <button class="btn btn-outline-secondary btn-sm w-100" onclick="const a=prompt('Ano:'); if(a) gerarDatas(a)">Gerar Finais de Semana (Ano)</button>
             </div>
         </div>
     </div>
+</div>
 
-    <div class="modal fade" id="modalEquipe" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Equipe Técnica</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="input-group mb-3"><input type="text" id="novoTecnicoInput" class="form-control" placeholder="Nome..."><button class="btn btn-success" onclick="adicionarTecnico()">Adicionar</button></div><ul class="list-group list-group-flush" id="listaTecnicosUI" style="max-height: 200px; overflow-y: auto;"></ul></div></div></div></div>
+<div class="modal fade" id="modalAuto" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning"><h5>Preenchimento Sequencial</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="small fw-bold">DIA:</label>
+                <select id="autoDia" class="form-select mb-2" onchange="atualizarColunasAuto(this.value)">
+                    <option value="Sabado">Sábado</option><option value="Domingo">Domingo</option>
+                </select>
+                <label class="small fw-bold">COLUNA:</label>
+                <select id="autoColuna" class="form-select mb-2"></select>
+                <label class="small fw-bold">A PARTIR DE:</label>
+                <input type="date" id="autoDataInicio" class="form-control mb-2">
+                <label class="small fw-bold">ORDEM (Um por linha):</label>
+                <textarea id="autoListaNomes" class="form-control" rows="5"></textarea>
+            </div>
+            <div class="modal-footer"><button class="btn btn-warning w-100 fw-bold" onclick="executarAutoPreview()">GERAR PRÉ-VISUALIZAÇÃO</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPreview" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-info text-white"><h5>Conferir Antes de Salvar</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="preview-scroll"><table class="table table-sm text-center"><tbody id="lista-preview"></tbody></table></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary fw-bold" onclick="confirmarSalvamentoBulk()">CONFIRMAR E GRAVAR NO BANCO</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let TODOS_DADOS = [], DADOS_FILTRADOS = [], LISTA_TECNICOS = [], ALTERACOES_PENDENTES = [];
+    let PAGINA_ATUAL = 1, USER_ROLE = null;
     
-    <div class="modal fade" id="modalAuto" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-purple text-white" style="background-color: #6f42c1;"><h5 class="modal-title">Preenchimento Automático</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-3"><div class="col-md-6"><label class="form-label">Dia</label><select id="autoDia" class="form-select" onchange="atualizarOpcoesAuto()"><option value="Sabado">Sábado</option><option value="Domingo">Domingo</option></select></div><div class="col-md-6"><label class="form-label">Coluna</label><select id="autoColuna" class="form-select"></select></div><div class="col-12"><label class="form-label">Lista de Nomes (Um por linha)</label><textarea id="autoLista" class="form-control" rows="5"></textarea></div></div></div><div class="modal-footer"><button type="button" class="btn btn-success" onclick="executarAutoPreenchimento()">Aplicar Padrão</button></div></div></div></div>
+    const modalEquipeBS = new bootstrap.Modal(document.getElementById('modalEquipe'));
+    const modalAutoBS = new bootstrap.Modal(document.getElementById('modalAuto'));
+    const modalPreviewBS = new bootstrap.Modal(document.getElementById('modalPreview'));
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script>
-        let USER_ROLE = null;
-        let TODOS_DADOS = [];
-        let DADOS_FILTRADOS = [];
-        let EQUIPE = JSON.parse(localStorage.getItem('lista_tecnicos')) || ["ALEF", "FABIO", "YURE", "IVSON", "RANDERSON", "EDCARLOS", "HENRIQUE", "GABRIEL", "LUIZ"];
-        let PAGINA_ATUAL = 1;
-        const ITENS_POR_PAGINA = 10;
-        
-        const modalEquipeBS = new bootstrap.Modal(document.getElementById('modalEquipe'));
-        const modalAutoBS = new bootstrap.Modal(document.getElementById('modalAuto'));
-
-        // --- LOGIN ---
-        async function fazerLogin() {
-            const senha = document.getElementById('senhaInput').value;
-            try {
-                const res = await fetch('/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha }) });
-                const data = await res.json();
-
-                if (data.auth) {
-                    USER_ROLE = data.role;
-                    document.getElementById('login-screen').style.display = 'none';
-                    document.getElementById('sistema-screen').style.display = 'block';
-                    
-                    if(USER_ROLE === 'admin') {
-                        document.getElementById('painel-admin').style.display = 'block';
-                        document.getElementById('col-acao').style.display = 'table-cell'; // Mostra coluna de salvar
-                        document.getElementById('user-role-display').innerText = "ADMINISTRADOR";
-                        document.getElementById('user-role-display').className = "badge bg-success";
-                    } else {
-                        // VISUALIZADOR
-                        document.getElementById('painel-admin').style.display = 'none'; // Esconde painel admin
-                        document.getElementById('col-acao').style.display = 'none'; // Esconde coluna salvar
-                        document.getElementById('user-role-display').innerText = "VISUALIZAÇÃO";
-                        document.getElementById('user-role-display').className = "badge bg-secondary";
-                    }
-                    await carregarDados();
-                } else { document.getElementById('msgErro').innerText = "Senha incorreta."; }
-            } catch (e) { alert("Erro de conexão."); }
-        }
-
-        async function carregarDados() {
-            try {
-                const res = await fetch('/api/agendamentos');
-                TODOS_DADOS = await res.json();
-                aplicarFiltros();
-            } catch (e) { alert("Erro ao carregar dados."); }
-        }
-
-        function alternarHistorico() { PAGINA_ATUAL = 1; aplicarFiltros(); }
-
-        function aplicarFiltros() {
-            const mostrarPassados = document.getElementById('checkHistorico').checked;
-            const hoje = new Date().toISOString().split('T')[0];
-            DADOS_FILTRADOS = mostrarPassados ? [...TODOS_DADOS] : TODOS_DADOS.filter(item => item.data >= hoje);
-            renderizarTabela();
-            renderizarPaginacao();
-        }
-
-        function renderizarTabela() {
-            const tbody = document.getElementById('tabela-corpo'); tbody.innerHTML = '';
-            
-            if (DADOS_FILTRADOS.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Sem dados.</td></tr>';
-                return;
+    async function fazerLogin() {
+        const senha = document.getElementById('senhaInput').value;
+        const res = await fetch('/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({senha}) });
+        const data = await res.json();
+        if(data.auth) {
+            USER_ROLE = data.role;
+            document.getElementById('login-screen').style.display='none';
+            document.getElementById('sistema-screen').style.display='block';
+            const nav = document.getElementById('mainNav');
+            const status = document.getElementById('statusUser');
+            if(USER_ROLE==='admin') {
+                nav.classList.add('navbar-admin');
+                status.innerHTML = "ADMINISTRADOR"; status.classList.add('bg-dark');
+                document.querySelectorAll('.only-admin').forEach(e => e.style.display='block');
+            } else {
+                nav.classList.add('navbar-view');
+                status.innerHTML = "MODO LEITURA"; status.classList.add('bg-success');
             }
+            await carregarTecnicos();
+            await carregarDados();
+        } else alert("Senha incorreta");
+    }
 
-            const inicio = (PAGINA_ATUAL - 1) * ITENS_POR_PAGINA;
-            const dadosPagina = DADOS_FILTRADOS.slice(inicio, inicio + ITENS_POR_PAGINA);
+    // TÉCNICOS
+    async function carregarTecnicos() {
+        const res = await fetch('/api/tecnicos');
+        LISTA_TECNICOS = await res.json();
+    }
 
-            dadosPagina.forEach(item => {
-                const tr = document.createElement('tr');
-                const isSabado = item.tipo_dia === 'Sabado';
-                tr.className = isSabado ? 'row-sabado' : 'row-domingo';
-                const badgeDia = isSabado ? 'SÁB' : 'DOM';
+    async function addTecnicoBanco() {
+        const nome = document.getElementById('nomeTecnicoNovo').value.trim().toUpperCase();
+        if(!nome) return;
+        await fetch('/api/tecnicos', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({nome}) });
+        document.getElementById('nomeTecnicoNovo').value = '';
+        await carregarTecnicos();
+        renderListaEquipeModal();
+        renderizarTabela();
+    }
 
-                // Se for ADMIN, desenha SELECTS. Se for VIEW, desenha TEXTO.
-                if (USER_ROLE === 'admin') {
-                    tr.innerHTML = `
-                        <td class="text-center fw-bold">${inverterData(item.data)}</td>
-                        <td class="text-center">${badgeDia}</td>
-                        <td>${criarCel(isSabado, item.coluna_1, `c1-${item.id}`)}</td>
-                        <td>${criarCel(isSabado, item.coluna_2, `c2-${item.id}`)}</td>
-                        <td>${criarCel(isSabado, item.tecnico, `ct-${item.id}`)}</td>
-                        <td>${criarCel(!isSabado, item.coluna_domingo, `cd-${item.id}`)}</td>
-                        <td class="text-center"><button class="btn btn-sm btn-success" onclick="salvar(${item.id}, this)">💾</button></td>
-                    `;
-                } else {
-                    // MODO VISUALIZAÇÃO (Texto Simples)
-                    tr.innerHTML = `
-                        <td class="text-center fw-bold">${inverterData(item.data)}</td>
-                        <td class="text-center">${badgeDia}</td>
-                        <td class="text-center">${renderTexto(isSabado, item.coluna_1)}</td>
-                        <td class="text-center">${renderTexto(isSabado, item.coluna_2)}</td>
-                        <td class="text-center">${renderTexto(isSabado, item.tecnico)}</td>
-                        <td class="text-center">${renderTexto(!isSabado, item.coluna_domingo)}</td>
-                        `;
-                }
-                tbody.appendChild(tr);
-            });
-        }
+    async function delTecnicoBanco(id) {
+        if(!confirm("Remover?")) return;
+        await fetch(`/api/tecnicos/${id}`, { method: 'DELETE' });
+        await carregarTecnicos();
+        renderListaEquipeModal();
+        renderizarTabela();
+    }
 
-        // --- AUXILIARES DE RENDERIZAÇÃO ---
-        
-        // Cria o SELECT (Admin) ou o BLOQUEIO (Admin)
-        function criarCel(ativo, valor, id) {
-            if (!ativo) return `<div class="slot-bloqueado">---</div>`;
-            
-            let html = `<select id="${id}" class="form-select form-select-sm"><option value="">--</option>`;
-            EQUIPE.forEach(nome => {
-                const sel = nome === valor ? 'selected' : '';
-                html += `<option value="${nome}" ${sel}>${nome}</option>`;
-            });
-            return html + `</select>`;
-        }
+    function renderListaEquipeModal() {
+        document.getElementById('lista-equipe-corpo').innerHTML = LISTA_TECNICOS.map(t => `
+            <tr><td class="fw-bold">${t.nome}</td><td><button class="btn btn-sm text-danger" onclick="delTecnicoBanco(${t.id})"><i class="bi bi-trash"></i></button></td></tr>
+        `).join('');
+    }
 
-        // Cria o TEXTO (Visualizador) ou o BLOQUEIO (Visualizador)
-        function renderTexto(ativo, valor) {
-            if (!ativo) return `<span style="color:#ccc; font-size:0.8rem;">---</span>`;
-            if (!valor) return `<span class="text-muted">-</span>`;
-            return `<span class="texto-leitura">${valor}</span>`;
-        }
+    function abrirGestaoEquipe() { renderListaEquipeModal(); modalEquipeBS.show(); }
 
-        async function salvar(id, btn) {
-            const original = btn.innerHTML; btn.innerHTML = "...";
-            const dados = {
-                coluna_1: document.getElementById(`c1-${id}`)?.value,
-                coluna_2: document.getElementById(`c2-${id}`)?.value,
-                tecnico: document.getElementById(`ct-${id}`)?.value,
-                coluna_domingo: document.getElementById(`cd-${id}`)?.value
-            };
-            await fetch(`/api/agendamento/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
-            const idx = TODOS_DADOS.findIndex(i => i.id === id);
-            if(idx !== -1) Object.assign(TODOS_DADOS[idx], dados);
-            btn.innerHTML = "OK"; setTimeout(() => btn.innerHTML = original, 1000);
-        }
+    // DADOS
+    async function carregarDados() {
+        const res = await fetch('/api/agendamentos');
+        TODOS_DADOS = await res.json();
+        aplicarFiltros();
+    }
 
-        // --- MANIPULAÇÃO GERAL ---
-        function renderizarPaginacao() {
-            const ul = document.getElementById('paginacao-ui'); ul.innerHTML = '';
-            const total = Math.ceil(DADOS_FILTRADOS.length / ITENS_POR_PAGINA);
-            if(total <= 1) return;
-            ul.innerHTML += `<li class="page-item"><a class="page-link" onclick="mudarPagina(${PAGINA_ATUAL-1})"><</a></li>`;
-            ul.innerHTML += `<li class="page-item active"><a class="page-link">${PAGINA_ATUAL}</a></li>`;
-            ul.innerHTML += `<li class="page-item"><a class="page-link" onclick="mudarPagina(${PAGINA_ATUAL+1})">></a></li>`;
-        }
-        function mudarPagina(p) { if(p < 1) return; PAGINA_ATUAL = p; renderizarTabela(); renderizarPaginacao(); }
+    function aplicarFiltros() {
+        const esconder = document.getElementById('checkHistorico').checked;
+        const hoje = new Date().toISOString().split('T')[0];
+        DADOS_FILTRADOS = TODOS_DADOS.filter(x => !esconder || x.data >= hoje);
+        PAGINA_ATUAL = 1;
+        renderizarTabela();
+    }
 
-        // --- MODAIS (Igual anterior) ---
-        function abrirModalEquipe() { const ul=document.getElementById('listaTecnicosUI'); ul.innerHTML=''; EQUIPE.forEach((n,i)=>ul.innerHTML+=`<li class="list-group-item d-flex justify-content-between">${n} <button class="btn btn-sm btn-danger" onclick="rmTec(${i})">X</button></li>`); modalEquipeBS.show(); }
-        function adicionarTecnico() { const v=document.getElementById('novoTecnicoInput').value.trim().toUpperCase(); if(v && !EQUIPE.includes(v)){EQUIPE.push(v); localStorage.setItem('lista_tecnicos',JSON.stringify(EQUIPE)); abrirModalEquipe();} }
-        function rmTec(i) { EQUIPE.splice(i,1); localStorage.setItem('lista_tecnicos',JSON.stringify(EQUIPE)); abrirModalEquipe(); }
+    function renderizarTabela() {
+        const inicio = (PAGINA_ATUAL - 1) * 50;
+        const dados = DADOS_FILTRADOS.slice(inicio, inicio + 50);
+        const corpo = document.getElementById('tabela-corpo');
+        corpo.innerHTML = '';
+        dados.forEach(item => {
+            const isSab = item.tipo_dia === 'Sabado';
+            const tr = document.createElement('tr');
+            tr.className = isSab ? 'row-sabado' : 'row-domingo';
+            tr.innerHTML = `
+                <td class="fw-bold">${item.data.split('-').reverse().join('/')}</td>
+                <td class="small fw-bold">${item.tipo_dia.toUpperCase()}</td>
+                <td>${isSab ? criarSelect(item.coluna_1, `c1-${item.id}`) : '-'}</td>
+                <td>${isSab ? criarSelect(item.coluna_2, `c2-${item.id}`) : '-'}</td>
+                <td>${isSab ? criarSelect(item.tecnico, `ct-${item.id}`) : '-'}</td>
+                <td>${!isSab ? criarSelect(item.coluna_domingo, `cd-${item.id}`) : '-'}</td>
+                <td class="only-admin" style="display:${USER_ROLE==='admin'?'table-cell':'none'}">
+                    <button class="btn btn-sm btn-dark" onclick="salvar(${item.id}, this)">💾</button>
+                </td>
+            `;
+            corpo.appendChild(tr);
+        });
+        renderizarPaginacao();
+    }
 
-        function abrirModalAuto() { atualizarOpcoesAuto(); modalAutoBS.show(); }
-        function atualizarOpcoesAuto() {
-            const d = document.getElementById('autoDia').value;
-            const s = document.getElementById('autoColuna');
-            if(d === 'Sabado') s.innerHTML=`<option value="coluna_1">9h-18h</option><option value="coluna_2">8h-13h (A)</option><option value="tecnico">8h-13h (B)</option>`;
-            else s.innerHTML=`<option value="coluna_domingo">Técnico Domingo</option>`;
-        }
-        async function executarAutoPreenchimento() {
-            const dia=document.getElementById('autoDia').value, col=document.getElementById('autoColuna').value, nomes=document.getElementById('autoLista').value.split('\n').map(x=>x.trim().toUpperCase()).filter(x=>x);
-            if(!nomes.length) return alert("Lista vazia");
-            const targets = TODOS_DADOS.filter(x => x.data >= new Date().toISOString().split('T')[0] && x.tipo_dia === dia && !x[col]);
-            let i=0;
-            for(const t of targets) {
-                await fetch(`/api/agendamento/${t.id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({[col]: nomes[i]}) });
-                t[col] = nomes[i]; i = (i+1)%nomes.length;
+    function criarSelect(valor, id) {
+        if(USER_ROLE !== 'admin') return `<span class="fw-bold">${valor || '-'}</span>`;
+        let h = `<select id="${id}" class="form-select form-select-sm"><option value="">--</option>`;
+        LISTA_TECNICOS.forEach(t => h += `<option value="${t.nome}" ${t.nome===valor?'selected':''}>${t.nome}</option>`);
+        return h + `</select>`;
+    }
+
+    async function salvar(id, btn) {
+        const p = { coluna_1: document.getElementById(`c1-${id}`)?.value, coluna_2: document.getElementById(`c2-${id}`)?.value, tecnico: document.getElementById(`ct-${id}`)?.value, coluna_domingo: document.getElementById(`cd-${id}`)?.value };
+        await fetch(`/api/agendamento/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(p) });
+        btn.innerHTML = "✅"; setTimeout(() => btn.innerHTML = "💾", 800);
+    }
+
+    function renderizarPaginacao() {
+        const total = Math.ceil(DADOS_FILTRADOS.length / 50);
+        const ui = document.getElementById('paginacao-ui'); ui.innerHTML = '';
+        if(total <= 1) return;
+        for(let i=1; i<=total; i++) {
+            if(i === 1 || i === total || (i >= PAGINA_ATUAL - 2 && i <= PAGINA_ATUAL + 2)) {
+                ui.innerHTML += `<li class="page-item ${i===PAGINA_ATUAL?'active':''}"><a class="page-link" href="#" onclick="mudarPagina(${i})">${i}</a></li>`;
             }
-            modalAutoBS.hide(); aplicarFiltros(); alert("Preenchido!");
         }
-        async function gerarDatas() { if(confirm("Gerar?")) { await fetch(`/gerar-datas/${document.getElementById('anoInput').value}`, {method:'POST'}); carregarDados(); } }
-        
-        function inverterData(d) { const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
-        function logout() { location.reload(); }
-    </script>
+    }
+    function mudarPagina(p) { PAGINA_ATUAL = p; renderizarTabela(); window.scrollTo(0,0); }
+
+    // AUTO-PREENCHIMENTO
+    function atualizarColunasAuto(d) {
+        const s = document.getElementById('autoColuna');
+        if(d === 'Sabado') s.innerHTML = `<option value="coluna_1">9h-18h</option><option value="coluna_2">8h-13h (A)</option><option value="tecnico">8h-13h (B)</option>`;
+        else s.innerHTML = `<option value="coluna_domingo">Domingo</option>`;
+    }
+    function abrirAutoPreenchimento() {
+        atualizarColunasAuto('Sabado');
+        document.getElementById('autoDataInicio').value = new Date().toISOString().split('T')[0];
+        document.getElementById('autoListaNomes').value = LISTA_TECNICOS.map(t => t.nome).join('\n');
+        modalAutoBS.show();
+    }
+    function executarAutoPreview() {
+        const dia = document.getElementById('autoDia').value, col = document.getElementById('autoColuna').value, dataI = document.getElementById('autoDataInicio').value, nomes = document.getElementById('autoListaNomes').value.split('\n').map(x => x.trim().toUpperCase()).filter(x => x);
+        if(!nomes.length) return alert("Nomes vazios");
+        const targets = TODOS_DADOS.filter(x => x.tipo_dia === dia && x.data >= dataI && !x[col]);
+        ALTERACOES_PENDENTES = targets.map((t, i) => ({ id: t.id, campo: col, valor: nomes[i % nomes.length], data: t.data }));
+        document.getElementById('lista-preview').innerHTML = ALTERACOES_PENDENTES.map(a => `<tr><td>${a.data.split('-').reverse().join('/')}</td><td class="fw-bold text-primary">${a.valor}</td></tr>`).join('');
+        modalAutoBS.hide(); modalPreviewBS.show();
+    }
+    async function confirmarSalvamentoBulk() {
+        for (const a of ALTERACOES_PENDENTES) {
+            await fetch(`/api/agendamento/${a.id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({[a.campo]: a.valor}) });
+        }
+        modalPreviewBS.hide(); await carregarDados(); alert("Salvo!");
+    }
+
+    // BACKUP
+    async function exportarBackup() {
+        const b = { agendamentos: TODOS_DADOS, tecnicos: LISTA_TECNICOS };
+        const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `backup_bm_${new Date().toLocaleDateString().replace(/\//g,'-')}.json`; a.click();
+    }
+    function importarBackup(e) {
+        const f = e.target.files[0]; if(!f) return;
+        if(!confirm("Isso apagará os dados atuais! Confirmar?")) return;
+        const r = new FileReader();
+        r.onload = async (ev) => {
+            const data = JSON.parse(ev.target.result);
+            const res = await fetch('/api/sistema/restaurar', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            if(res.ok) { alert("Restaurado!"); location.reload(); }
+        };
+        r.readAsText(f);
+    }
+
+    async function gerarDatas(ano) { await fetch(`/gerar-datas/${ano}`, { method: 'POST' }); await carregarDados(); }
+    window.onload = () => {};
+</script>
 </body>
 </html>

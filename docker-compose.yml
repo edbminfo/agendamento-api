@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  agendamento-api:
+    build: .
+    container_name: agendamento_api
+    ports:
+      - "3000:3000"
+    environment:
+      # Configurações do Banco de Dados
+      - DB_HOST=5.161.191.41
+      - DB_PORT=5454
+      - DB_NAME=agenda
+      - DB_USER=postgres
+      - DB_PASS=0c2883a4c8ddd231d298da3708d93a8e
+      
+      # Configurações de Acesso ao Painel
+      - ADMIN_PASSWORD=admin123
+      - VIEW_PASSWORD=view123
+      
+      # Configurações do Node
+      - NODE_ENV=production
+    restart: always

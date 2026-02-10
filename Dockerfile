@@ -1,14 +1,15 @@
-FROM node:18-alpine
+FROM node:18
+
 WORKDIR /app
 
+# Instala dependências primeiro (otimiza cache do Docker)
 COPY package*.json ./
-RUN npm install --production
+RUN npm install
 
-# Copia TODOS os arquivos do projeto para dentro da imagem
+# Copia o restante dos arquivos
 COPY . .
 
-# Cria pasta para o banco de dados (volume persistente)
-RUN mkdir -p data
-
+# Expõe a porta que o server.js usa
 EXPOSE 3000
+
 CMD ["node", "server.js"]
